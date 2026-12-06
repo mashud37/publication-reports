@@ -17,3 +17,6 @@ env.yaml
 # VCS metadata
 .git/
 .gitignore
+
+# README images
+docs/
