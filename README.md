@@ -1,6 +1,6 @@
 # publication-reports
 
-The goal of publication-reports is to more easily track new articles across a personal list of journals. Each Monday the job fetches new publications from a configured journal list, fills in abstracts from OpenAlex for the many journals that deposit none with CrossRef, emails a short notification with a link, and shows a web page where the reader ticks the articles worth reading. A follow-up email delivers those selections as a readable list plus Zotero import files, and the selections themselves become training data. A TF-IDF and logistic regression model, seeded from a set of pre-labelled articles and retrained on every run, orders each week's articles within their journal group so the most relevant surface first, using the same active-learning logic as systematic-review tools like ASReview.
+The goal of publication-reports is to more easily track new articles across a personal list of journals. Each Monday the job fetches new publications from a configured journal list, fills in abstracts from OpenAlex for the many journals that deposit none with CrossRef, emails a short notification with a link, and shows a web page where the reader ticks the articles worth reading. A follow-up email delivers those selections as a readable list plus Zotero import files, and the selections themselves become training data. A TF-IDF and logistic regression model, retrained on all past selections on every run, orders each week's articles within their journal group so the most relevant surface first, using the same active-learning logic as systematic-review tools like ASReview.
 
 ![Weekly selection page with new articles grouped by journal and ranked by relevance within each group, ticked ones sent on as a reading list](docs/selection-page.png)
 
@@ -40,7 +40,6 @@ scripts/ranker.py           TF-IDF + logistic regression ranking model
 scripts/db.py               SQLite schema and data access
 scripts/emailer.py          notification and selection emails
 info/journal-info-example.csv  template journal list (group, name, ISSN, include flag)
-model/data/                 pre-labelled seed articles for the ranker
 Dockerfile                  gunicorn image
 deploy.sh                   one-shot standalone deploy script
 gcloud_app.yaml             manifest read by a shared ../manage.py gcloud servier orchestrator

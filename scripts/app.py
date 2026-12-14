@@ -8,7 +8,6 @@ from db import (
     get_session_selections,
     get_week_articles,
     init_db,
-    load_historical,
     save_session,
     session_done,
 )
@@ -24,9 +23,6 @@ from flask import (
 from ranker import rank
 
 init_db()
-_HISTORICAL_CSV = os.environ.get("HISTORICAL_CSV", "model/data/asreview_labels.csv")
-if os.path.exists(_HISTORICAL_CSV):
-    load_historical(_HISTORICAL_CSV)
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]

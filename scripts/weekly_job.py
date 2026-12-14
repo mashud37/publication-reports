@@ -1,13 +1,13 @@
 import os
 from datetime import datetime, timedelta
-from db import init_db, load_historical, save_articles, get_week_articles, update_abstracts
+
+from db import get_week_articles, init_db, save_articles, update_abstracts
+from emailer import send_weekly_email
 from grabber import fetch_articles
 from openalex import fill_missing_abstracts
 from ranker import rank
-from emailer import send_weekly_email
 
 CSV_PATH = os.environ.get("CSV_PATH", "info/journal-info-comb.csv")
-HISTORICAL_CSV = os.environ.get("HISTORICAL_CSV", "model/data/asreview_labels.csv")
 
 
 def week_dates():
@@ -31,10 +31,6 @@ def run():
 
     print("weekly job [1/5] init DB")
     init_db()
-
-    if os.path.exists(HISTORICAL_CSV):
-        print(f"weekly job: loading historical labels from {HISTORICAL_CSV}")
-        load_historical(HISTORICAL_CSV)
 
     dates = week_dates()
     week_label, fetch_from, fetch_to = dates["week_label"], dates["fetch_from"], dates["fetch_to"]

@@ -1,5 +1,5 @@
-import sqlite3
 import os
+import sqlite3
 from contextlib import contextmanager
 
 DB_PATH = os.environ.get("DB_PATH", "data/publications.db")
@@ -48,22 +48,6 @@ def init_db():
                 selected INTEGER
             );
         """)
-
-
-def load_historical(csv_path):
-    import pandas as pd
-    with _conn() as conn:
-        if conn.execute("SELECT COUNT(*) FROM training").fetchone()[0] > 0:
-            return
-    df = pd.read_csv(csv_path)
-    df = df[df["label"].notna()]
-    with _conn() as conn:
-        for _, row in df.iterrows():
-            conn.execute(
-                "INSERT INTO training (title, abstract, selected) VALUES (?, ?, ?)",
-                (str(row.get("title", "")), str(row.get("abstract", "")), int(row["label"]))
-            )
-    print(f"Loaded {len(df)} historical labels from {csv_path}")
 
 
 def save_articles(articles):
