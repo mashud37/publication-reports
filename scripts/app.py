@@ -1,10 +1,26 @@
+import csv
 import os
+import re
 import secrets
 from datetime import datetime, timedelta
-from flask import (
-    Flask, render_template_string, request, redirect, url_for, session, abort
+
+from db import (
+    get_session_selections,
+    get_week_articles,
+    init_db,
+    load_historical,
+    save_session,
+    session_done,
 )
-from db import get_week_articles, save_session, session_done, get_session_selections, init_db, load_historical
+from flask import (
+    Flask,
+    abort,
+    redirect,
+    render_template_string,
+    request,
+    session,
+    url_for,
+)
 from ranker import rank
 
 init_db()
@@ -19,6 +35,7 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 ACCESS_TOKEN = os.environ["ACCESS_TOKEN"]
 WEEKLY_JOB_TOKEN = os.environ["WEEKLY_JOB_TOKEN"]
+CSV_PATH = os.environ.get("CSV_PATH", "info/journal-info-comb.csv")
 
 TEMPLATE = """<!DOCTYPE html>
 <html><head>
@@ -30,6 +47,9 @@ TEMPLATE = """<!DOCTYPE html>
 body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; color: #111; }
 h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
 .subtitle { color: #6b7280; font-size: 0.9rem; margin-bottom: 1.5rem; }
+h2 { font-size: 1.05rem; font-weight: 700; margin: 2rem 0 0.5rem;
+     padding-bottom: 0.35rem; border-bottom: 2px solid #e5e7eb; }
+h2 .count { color: #9ca3af; font-weight: 400; font-size: 0.85rem; margin-left: 0.4rem; }
 .article {
   display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "checkbox body score";
   gap: 0.75rem; align-items: start; padding: 1rem; margin: 0.6rem 0;
@@ -58,8 +78,8 @@ button:hover { background: #1d4ed8; }
 <body>
 <h1>Publications &mdash; {{ date }}</h1>
 <p class="subtitle">
-  {{ ranked|length }} publications
-  {%- if ranked and ranked[0][1] is not none %} &mdash; ranked by predicted relevance{% endif %}
+  {{ total }} publications in {{ sections|length }} journal groups
+  {%- if is_ranked %} &mdash; ranked by predicted relevance within each group{% endif %}
 </p>
 {% if done %}
 <div class="done-banner">
@@ -68,6 +88,8 @@ button:hover { background: #1d4ed8; }
 {% endif %}
 <form method="post" action="/week/{{ date }}/select">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% for group, ranked in sections.items() %}
+<h2>{{ group }}<span class="count">{{ ranked|length }}</span></h2>
 {% for article, score in ranked %}
 <label class="article">
   <input type="checkbox" name="selected" value="{{ article.id }}"
@@ -93,6 +115,7 @@ button:hover { background: #1d4ed8; }
   {% endif %}
 </label>
 {% endfor %}
+{% endfor %}
 {% if not done %}
 <div class="bar">
   <button type="submit">Save Selections</button>
@@ -101,6 +124,23 @@ button:hover { background: #1d4ed8; }
 {% endif %}
 </form>
 </body></html>"""
+
+
+def journal_group_order():
+    with open(CSV_PATH, newline="", encoding="utf-8") as handle:
+        groups = [row["group"] for row in csv.DictReader(handle)]
+    return list(dict.fromkeys(groups))
+
+
+def readable(group):
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", group or "Other")
+
+
+def sections_by_group(ranked):
+    sections = {group: [] for group in journal_group_order()}
+    for article, score in ranked:
+        sections.setdefault(article["journal_group"], []).append((article, score))
+    return {readable(group): items for group, items in sections.items() if items}
 
 
 @app.before_request
@@ -139,7 +179,8 @@ def week(date):
     selected_ids = get_session_selections(date) if done else set()
     csrf_token = session.setdefault("csrf_token", secrets.token_hex(16))
     return render_template_string(
-        TEMPLATE, ranked=ranked, date=date, done=done,
+        TEMPLATE, sections=sections_by_group(ranked), total=len(ranked),
+        is_ranked=ranked[0][1] is not None, date=date, done=done,
         selected_ids=selected_ids, csrf_token=csrf_token
     )
 

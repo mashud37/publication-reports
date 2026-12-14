@@ -1,8 +1,8 @@
 # publication-reports
 
-The goal of publication-reports is to more easily track new articles across a personal list of journals. Each Monday the job fetches new publications from a configured journal list, fills in abstracts from OpenAlex for the many journals that deposit none with CrossRef, emails a short notification with a link, and shows a web page where the reader ticks the articles worth reading. A follow-up email delivers those selections as a readable list plus Zotero import files, and the selections themselves become training data. A TF-IDF and logistic regression model, seeded from a set of pre-labelled articles and retrained on every run, reorders future weeks so the most relevant articles surface first, using the same active-learning logic as systematic-review tools like ASReview.
+The goal of publication-reports is to more easily track new articles across a personal list of journals. Each Monday the job fetches new publications from a configured journal list, fills in abstracts from OpenAlex for the many journals that deposit none with CrossRef, emails a short notification with a link, and shows a web page where the reader ticks the articles worth reading. A follow-up email delivers those selections as a readable list plus Zotero import files, and the selections themselves become training data. A TF-IDF and logistic regression model, seeded from a set of pre-labelled articles and retrained on every run, orders each week's articles within their journal group so the most relevant surface first, using the same active-learning logic as systematic-review tools like ASReview.
 
-![Weekly selection page with new articles ranked by relevance, ticked ones sent on as a reading list](docs/selection-page.png)
+![Weekly selection page with new articles grouped by journal and ranked by relevance within each group, ticked ones sent on as a reading list](docs/selection-page.png)
 
 ## Data flow
 
